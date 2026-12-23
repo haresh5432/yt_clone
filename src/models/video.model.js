@@ -45,7 +45,6 @@ const videoSchema = new mongoose.Schema(
     
   }, {timestamps: true});
 
-Video.S
-const Video = mongoose.model("Video", videoSchema);
+  const Video = mongoose.model("Video", videoSchema);
 
 export default Video;
