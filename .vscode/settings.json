@@ -1,7 +1,11 @@
 {
   "editor.inlineSuggest.enabled": true,
   "github.copilot.enable": {
-    "*": true
+    "*": true,
+    "plaintext": false,
+    "markdown": false,
+    "scminput": false,
+    "javascript": true
   },
   "github.copilot.nextEditSuggestions.enabled": true
 }

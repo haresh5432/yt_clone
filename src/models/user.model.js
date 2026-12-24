@@ -78,7 +78,7 @@ userSchema.methods.generateRefreshToken = function () {
       username: this.username,
       fullName: this.fullName,
     },
-    process.env.JWT_REFRESH_SECRET,
+    process.env.REFRESH_TOKEN_SECRET,
     { expiresIn: process.env.REFRESH_TOKEN_EXPIRATION }
   );
 }
