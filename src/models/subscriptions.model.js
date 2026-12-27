@@ -8,7 +8,7 @@ const subscriptionSchema = new Schema({
 
     },
     channel : {
-        type : Schema.Types.ObjectId, // one to whom subcriber IS subscribing
+        type : Schema.Types.ObjectId, // one to whom subscriber IS subscribing
         ref : "User",
     }
 

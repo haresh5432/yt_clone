@@ -1,6 +1,7 @@
 import {asyncHandler} from '../utils/asyncHandler.js'
 import { ApiError } from '../utils/APiError.js'
 import { User } from '../models/user.model.js'
+import Video from '../models/video.model.js'
 import { uploadOnCloudinary } from '../utils/cloudinary.js'
 import  {ApiResponse}  from '../utils/ApiResponse.js'
 import jwt from "jsonwebtoken"
@@ -243,7 +244,7 @@ const updateUserCoverImage = asyncHandler(async (req, res) => {
         throw new ApiError(404, "User does not exist")
     }
 
-    return res.status(200).json(new ApiResponse(200, "Cover image updated successfully", user))
+    return res.status(200).json(new ApiResponse(200, user, "Cover image updated successfully"))
 })
 
 const changeCurrentPassword = asyncHandler(async (req, res) => {
@@ -321,6 +322,105 @@ const getCurrentUser = asyncHandler(async(req,res) =>{
             .json(200 , req.user , "Current User fetched successfully")
 })
 
+const getWatchHistory = asyncHandler(async (req, res) => {
+    const [user] = await User.aggregate([
+        { $match: { _id : new mongoose.Types.ObjectId(req.user._id) } },
+        {
+            $lookup: {
+                from: Video.collection.name,
+                localField: "watchHistory",
+                foreignField: "_id",
+                as: "watchHistory",
+                pipeline: [
+                    {
+                        $lookup: {
+                            from: User.collection.name,
+                            localField: "owner",
+                            foreignField: "_id",
+                            as: "owner",
+                            pipeline: [
+                                { $project: { _id: 1, username: 1, fullName: 1, avatar: 1 } }
+                            ]
+                        }
+                    },
+                    {
+                        $addFields: {
+                            owner: { $first: "$owner" }
+                        }
+                    }
+                ]
+            }
+        },
+        { $project: { _id: 0, watchHistory: 1 } }
+    ])
+
+    return res.status(200).json(
+        new ApiResponse(200, "Watch history fetched successfully", user?.watchHistory ?? [])
+    )
+})
+
+const getUserProfile = asyncHandler(async (req, res) => {
+    const username = req.params.username?.trim().toLowerCase()
+
+    if (!username) {
+        throw new ApiError(400, "Username is required")
+    }
+
+    const [profile] = await User.aggregate([
+        { $match: { username } },
+        {
+            $lookup: {
+                from: "Subscription",
+                localField: "_id",
+                foreignField: "channel",
+                as: "subscribers"
+            }
+        },
+        {
+            $lookup: {
+                from: "subscriptions",
+                localField: "_id",
+                foreignField: "subscriber",
+                as: "subscribedChannels"
+            }
+        },
+        {
+            $addFields:{
+                subscribersCount:{
+                    $size: '$subscribers',
+                },
+                channelsSubscribedToCount:{
+                    $size : '$subscribedChannels'
+                },
+                isSubscribed:{
+                    $cond: {
+                        if : {$in: [req.user?._id, '$subscribers.subscriber']},
+                        then: true,
+                        else: false
+                    }
+                }
+            }
+        },
+        {
+            $project: {
+                username: 1,
+                fullName: 1,
+                avatar: 1,
+                coverImage: 1,
+                subscribersCount: 1,
+                channelsSubscribedToCount: 1
+            }
+        }
+    ])
+
+    if (!profile?.length) {
+        throw new ApiError(404, "User does not exist")
+    }
+
+    return res.status(200).json(new ApiResponse(200, "User profile fetched successfully", profile[0]))
+})
+
+
 
 export {registerUser , 
     loginUser , 
@@ -330,4 +430,6 @@ export {registerUser ,
     updateUserCoverImage,
     changeCurrentPassword,
     refreshAccessToken,
-    getCurrentUser}
+    getCurrentUser,
+    getUserProfile,
+    getWatchHistory}
